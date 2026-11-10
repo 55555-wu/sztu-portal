@@ -247,3 +247,24 @@ button { font: inherit; cursor: pointer; }
   .hero h1 { font-size: 18px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 }
+
+/* ============ 办事说明面板（实验 3 新增） ============ */
+.faq-mask { position: fixed; inset: 0; background: rgba(13, 21, 36, .45); z-index: 90; }
+.faq-box {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(560px, 92vw); max-height: 80vh; overflow: auto;
+  background: var(--card-solid); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-hover); padding: 26px 28px 20px; z-index: 100;
+}
+.faq-title { margin: 0 0 14px; font-size: 18px; }
+.faq-steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.9; color: var(--text); }
+.faq-refs { font-size: 13px; color: var(--text-soft); word-break: break-all; line-height: 1.8; }
+.faq-refs a { color: var(--blue); text-decoration: none; }
+.faq-refs a:hover { text-decoration: underline; }
+.faq-updated { margin-top: 10px; font-size: 12px; color: var(--text-soft); }
+.faq-close {
+  position: absolute; top: 12px; right: 14px; border: none; background: none;
+  font-size: 16px; cursor: pointer; color: var(--text-soft);
+}
+.faq-box { position: fixed; }

@@ -200,9 +200,46 @@
     el.recentWrap.classList.toggle('hidden', !!q || !recent.length);
   }
 
+  /* ---------- 办事说明查询（实验 3，对接 GET /api/faq?q=，约定见 docs/api.md） ---------- */
+  function askFaq(q) {
+    fetch('/api/faq?q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.found) showFaqPanel(data);
+        else toast(data.message || '暂无此说明'); // 未收录：按约定提示，不编造步骤
+      })
+      .catch(function () {
+        toast('办事说明需先启动本机服务：在项目目录执行 node server.js');
+      });
+  }
+
+  function showFaqPanel(data) {
+    var old = document.getElementById('faqPanel');
+    if (old) old.remove();
+    var panel = document.createElement('div');
+    panel.id = 'faqPanel';
+    panel.innerHTML =
+      '<div class="faq-mask"></div>' +
+      '<div class="faq-box" role="dialog" aria-label="办事说明">' +
+      '<button class="faq-close" aria-label="关闭">✕</button>' +
+      '<h3 class="faq-title">📋 ' + data.q + '</h3>' +
+      '<ol class="faq-steps">' + data.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+      '<div class="faq-refs">依据：' + data.refs.map(function (u) {
+        return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+      }).join('、') + '</div>' +
+      '<div class="faq-updated">更新于 ' + data.updated + '</div>' +
+      '</div>';
+    document.body.appendChild(panel);
+    panel.querySelector('.faq-close').addEventListener('click', function () { panel.remove(); });
+    panel.querySelector('.faq-mask').addEventListener('click', function () { panel.remove(); });
+  }
+
   /* ---------- 事件 ---------- */
   function bindEvents() {
     el.search.addEventListener('input', function () { doSearch(this.value); });
+    el.search.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && this.value.trim()) askFaq(this.value.trim());
+    });
 
     el.chips.addEventListener('click', function (e) {
       var btn = e.target.closest('.chip');
