@@ -17,6 +17,7 @@ const path = require('path');
 const ROOT = __dirname;
 const FAQ_FILE = path.join(ROOT, 'assets', 'data', 'faq.json');
 const FAQ_BAK = FAQ_FILE + '.bak';
+const PENDING_FILE = path.join(ROOT, 'assets', 'data', 'faq-pending.json'); // 未收录问题清单
 const PORT = 8080;
 const HOST = '127.0.0.1'; // 只监听本机，不对外公开
 
@@ -86,7 +87,17 @@ const server = http.createServer((req, res) => {
     const q = u.searchParams.get('q');
     if (!q || !q.trim()) return json(res, 400, { found: false, code: 'MISSING_PARAM', message: '缺少参数 q，请输入要问的问题' });
     const hit = readFaq().find(x => x.q === q.trim());
-    if (!hit) return json(res, 200, { found: false, code: 'NOT_FOUND', message: '暂无此说明，已记录待补充' });
+    if (!hit) {
+      // 未收录：按约定记录到待补充清单（只记问题原句与时间，不记任何个人信息）
+      try {
+        const pend = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
+        if (!pend.some(x => x.q === q.trim())) {
+          pend.push({ q: q.trim(), at: today() });
+          fs.writeFileSync(PENDING_FILE, JSON.stringify(pend, null, 2), 'utf8');
+        }
+      } catch (e) { /* 记录失败不影响主应答 */ }
+      return json(res, 200, { found: false, code: 'NOT_FOUND', message: '暂无此说明，已记录待补充' });
+    }
     return json(res, 200, { found: true, q: hit.q, category: hit.category, steps: hit.steps, refs: hit.refs, updated: hit.updated });
   }
 

@@ -3,57 +3,119 @@
     {
       "q": "体育馆怎么预约",
       "category": "campus",
-      "steps": ["打开体育馆预约系统并登录", "选择场馆、日期与时段", "提交预约并按时段到场签到"],
-      "refs": ["https://gym.sztu.edu.cn/?type=login"],
+      "steps": [
+        "打开体育馆预约系统并登录",
+        "选择场馆、日期与时段",
+        "提交预约并按时段到场签到"
+      ],
+      "refs": [
+        "https://gym.sztu.edu.cn/?type=login"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "怎么查课表和上课教室",
       "category": "campus",
-      "steps": ["登录教务系统", "进入「我的课表」", "在周课表网格中查看课程对应的周次、节次与教室"],
-      "refs": ["https://jwxt.sztu.edu.cn"],
+      "steps": [
+        "登录教务系统",
+        "进入「我的课表」",
+        "在周课表网格中查看课程对应的周次、节次与教室"
+      ],
+      "refs": [
+        "https://jwxt.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "怎么选课",
       "category": "campus",
-      "steps": ["在选课开放时段登录教务系统", "进入选课页面，按轮次选课或退课", "确认选中结果，未选中的课在下一轮补选"],
-      "refs": ["https://jwxt.sztu.edu.cn"],
+      "steps": [
+        "在选课开放时段登录教务系统",
+        "进入选课页面，按轮次选课或退课",
+        "确认选中结果，未选中的课在下一轮补选"
+      ],
+      "refs": [
+        "https://jwxt.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "图书馆怎么借书",
       "category": "campus",
-      "steps": ["在馆藏检索中找到目标图书与馆藏位置", "携带校园卡到相应楼层借阅区", "在自助借还机刷卡借书，按期归还"],
-      "refs": ["https://lib.sztu.edu.cn"],
+      "steps": [
+        "在馆藏检索中找到目标图书与馆藏位置",
+        "携带校园卡到相应楼层借阅区",
+        "在自助借还机刷卡借书，按期归还"
+      ],
+      "refs": [
+        "https://lib.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "怎么查成绩",
       "category": "campus",
-      "steps": ["登录教务系统", "进入成绩查询页面", "选择学期查看各科成绩与绩点"],
-      "refs": ["https://jwxt.sztu.edu.cn"],
+      "steps": [
+        "登录教务系统",
+        "进入成绩查询页面",
+        "选择学期查看各科成绩与绩点"
+      ],
+      "refs": [
+        "https://jwxt.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "学生邮箱怎么登录",
       "category": "campus",
-      "steps": ["打开学生邮箱登录页", "账号为学号@mail.stumail.sztu.edu.cn", "初始口令见学校信息化服务说明，登录后尽快修改"],
-      "refs": ["https://mail.stumail.sztu.edu.cn"],
+      "steps": [
+        "打开学生邮箱登录页",
+        "账号为学号@mail.stumail.sztu.edu.cn",
+        "初始口令见学校信息化服务说明，登录后尽快修改"
+      ],
+      "refs": [
+        "https://mail.stumail.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "怎么查四六级成绩",
       "category": "exam",
-      "steps": ["打开中国教育考试网成绩查询页", "输入准考证号或身份证号等信息", "查看成绩并下载电子成绩报告单"],
-      "refs": ["https://cet.neea.edu.cn"],
+      "steps": [
+        "打开中国教育考试网成绩查询页",
+        "输入准考证号或身份证号等信息",
+        "查看成绩并下载电子成绩报告单"
+      ],
+      "refs": [
+        "https://cet.neea.edu.cn"
+      ],
       "updated": "2026-11-10"
     },
     {
       "q": "作业文件怎么共享给同学",
       "category": "tool",
-      "steps": ["打开腾讯文档或微云等协作工具", "上传文件或新建在线文档", "生成分享链接并设置查看权限后发给同学"],
-      "refs": ["https://docs.qq.com", "https://www.weiyun.com"],
+      "steps": [
+        "打开腾讯文档或微云等协作工具",
+        "上传文件或新建在线文档",
+        "生成分享链接并设置查看权限后发给同学"
+      ],
+      "refs": [
+        "https://docs.qq.com",
+        "https://www.weiyun.com"
+      ],
+      "updated": "2026-11-10"
+    },
+    {
+      "q": "校园网 VPN 怎么连",
+      "category": "campus",
+      "steps": [
+        "在学校信息化服务页下载 VPN 客户端",
+        "用学号登录并连接",
+        "连接后即可访问校内系统"
+      ],
+      "refs": [
+        "https://www.sztu.edu.cn"
+      ],
       "updated": "2026-11-10"
     }
   ]
