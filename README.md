@@ -1,0 +1,79 @@
+# SZTU 快捷导航（深圳技术大学网址导航）
+
+一个**零依赖的纯静态网页**，把教务系统、学工系统、图书馆、体育馆预约、实验室安全考试、学生邮箱等校内平台，以及大学生常用网站按分类汇总到一个页面，点击即达。
+
+## 功能
+
+- **分类整理**：校园系统 / 学习资源 / 考试升学 / 效率工具 / 竞赛就业 五大类
+- **一键直达**：点击卡片在新标签页打开目标网站
+- **搜索过滤**：支持中文名、简介、域名、拼音关键词（快捷键 `/` 聚焦，`Esc` 清空）
+- **我的收藏**：点卡片右上角 ☆ 收藏，数据存在浏览器 localStorage
+- **最近访问**：自动记录最近 8 个访问过的站点
+- **深浅色主题**：右上角 🌙/☀️ 一键切换，偏好自动保存
+- **校内标记**：橙色「校内」标签提示需校园网 / VPN；灰色「待核对」标签表示地址需自行确认
+- **响应式布局**：桌面 / 平板 / 手机自适应
+
+## 目录结构
+
+```
+sztu-portal/
+├─ index.html                 # 页面结构
+├─ assets/
+│  ├─ css/style.css           # 样式（主题变量、卡片、响应式）
+│  ├─ js/data.js              # ★ 网址数据源，增删网址只改这里
+│  ├─ js/app.js               # 渲染、搜索、收藏、主题等逻辑
+│  └─ img/sztu-logo.svg       # SZTU 标志（自制矢量图标，含校名）
+├─ .gitignore
+└─ README.md
+```
+
+## 使用方式
+
+方式一：直接双击 `index.html` 用浏览器打开即可（无需服务器、无需联网安装依赖）。
+
+方式二（推荐，favicon 加载更稳定）：在项目根目录起一个本地服务
+
+```bash
+python -m http.server 8080
+# 浏览器访问 http://localhost:8080
+```
+
+## 收录的校内平台
+
+| 平台 | 地址 |
+| --- | --- |
+| 教务系统 | https://jwxt.sztu.edu.cn |
+| 学工系统 | https://stu.sztu.edu.cn |
+| 体育馆预约 | https://gym.sztu.edu.cn/?type=login |
+| 图书馆 | https://lib.sztu.edu.cn |
+| 图书馆打印 | http://10.11.220.6/client/new/cprintMobile/login.html |
+| 教材网 | https://jc.sztu.edu.cn（**待核对**，若与实际不符请直接改 `data.js`） |
+| 实验室安全考试系统 | http://10.1.20.14/index.php |
+| 社团管理 | http://10.11.104.34/ |
+| 学生邮箱 | https://mail.stumail.sztu.edu.cn |
+| 学校官网 | https://www.sztu.edu.cn |
+
+> 教务系统登录后的主页直链：`https://jwxt.sztu.edu.cn/jsxsd/framework/xsMain.jsp`，需要的话可把 `data.js` 中教务系统的 `url` 替换为该地址。
+>
+> 标注「待核对」的条目（如教材网）是根据常见命名补充的，请以学校实际通知为准。
+
+## 自定义
+
+打开 `assets/js/data.js`：
+
+```js
+// 新增一个分类
+categories: [{ id: 'my', name: '我的常用', short: '常用', desc: '...' }, ...]
+
+// 新增一个站点
+sites: [{ name: '某某系统', url: 'https://...', cat: 'my', desc: '一句话简介',
+          tags: ['mou', 'pinyin'], campus: false }]
+```
+
+保存后刷新页面即生效。
+
+## 说明
+
+- 全部为静态资源，无任何后端与追踪脚本；收藏 / 最近访问 / 主题偏好仅保存在本机浏览器。
+- 卡片图标优先尝试加载站点 favicon，加载失败时自动回退为「首字 + 分类色」图标，离线可用。
+- 页面所用 SZTU 标志为项目自制的矢量示意标志，非学校官方素材；若需替换为官方 Logo，直接覆盖 `assets/img/sztu-logo.svg` 即可。

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SZTU 快捷导航 · 深圳技术大学网址大全</title>
+  <meta name="description" content="深圳技术大学一键导航：教务系统、学工系统、图书馆、体育馆预约、实验室安全考试、学生邮箱等校内平台与大学生常用网站分类汇总。" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/sztu-logo.svg" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" title="回到顶部">
+        <img class="brand-logo" src="assets/img/sztu-logo.svg" alt="深圳技术大学 SZTU 标志" />
+        <span class="brand-text">
+          <strong>SZTU 快捷导航</strong>
+          <em>深圳技术大学 · 一键直达各大平台</em>
+        </span>
+      </a>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm11 17-5.2-5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input id="search" type="search" placeholder="搜索网站（支持中文 / 拼音，按 / 聚焦）" autocomplete="off" />
+        <kbd class="kbd">/</kbd>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="themeBtn" class="icon-btn" type="button" title="切换深色 / 浅色主题">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <button id="favBtn" class="icon-btn" type="button" title="只看收藏">
+          <span>⭐</span><span id="favCount" class="badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout" id="top">
+    <aside class="sidebar">
+      <nav id="sideNav" class="side-nav" aria-label="分类导航"></nav>
+      <div class="side-card">
+        <h3>今日状态</h3>
+        <p id="clock" class="clock">--:--:--</p>
+        <p id="greeting" class="greeting">你好，SZTU 同学</p>
+      </div>
+      <div class="side-tip">
+        <strong>提示</strong>
+        <p>标记 <span class="dot-campus"></span>“校内”的站点需在校园网或 VPN 环境下访问。</p>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="hero">
+        <div>
+          <h1 id="heroTitle">校园服务与常用网站，一个页面全搞定</h1>
+          <p id="heroDesc">按分类整理，点击即达；支持搜索、收藏与最近访问记录。</p>
+        </div>
+        <div class="hero-stat">
+          <div><b id="statTotal">0</b><span>收录站点</span></div>
+          <div><b id="statCat">0</b><span>分类</span></div>
+          <div><b id="statFav">0</b><span>我的收藏</span></div>
+        </div>
+      </div>
+
+      <div id="chips" class="chips" role="tablist" aria-label="快速切换分类"></div>
+
+      <div id="recentWrap" class="block recent-block hidden">
+        <h2 class="block-title">最近访问</h2>
+        <div id="recentList" class="grid"></div>
+      </div>
+
+      <div id="favWrap" class="block fav-block">
+        <h2 class="block-title">我的收藏 <span class="muted" id="favEmpty">（点击卡片右上角 ⭐ 添加）</span></h2>
+        <div id="favList" class="grid"></div>
+      </div>
+
+      <div id="sections"></div>
+
+      <p id="emptyTip" class="empty-tip hidden">没有匹配的网站，换个关键词试试～</p>
+
+      <footer class="footer">
+        <p>SZTU 快捷导航 · 静态纯前端页面，所有数据仅保存在本机浏览器（localStorage）。</p>
+        <p class="muted">网址如有变动，请修改 <code>assets/js/data.js</code> 后刷新页面即可。</p>
+      </footer>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
