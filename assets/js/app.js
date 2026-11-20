@@ -213,6 +213,13 @@
       });
   }
 
+  /* HTML 转义：说明库条目内容一律按纯文本渲染，防止标记被当 HTML 执行 */
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function showFaqPanel(data) {
     var old = document.getElementById('faqPanel');
     if (old) old.remove();
@@ -222,12 +229,12 @@
       '<div class="faq-mask"></div>' +
       '<div class="faq-box" role="dialog" aria-label="办事说明">' +
       '<button class="faq-close" aria-label="关闭">✕</button>' +
-      '<h3 class="faq-title">📋 ' + data.q + '</h3>' +
-      '<ol class="faq-steps">' + data.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+      '<h3 class="faq-title">📋 ' + escapeHtml(data.q) + '</h3>' +
+      '<ol class="faq-steps">' + data.steps.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' +
       '<div class="faq-refs">依据：' + data.refs.map(function (u) {
-        return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+        return '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener">' + escapeHtml(u) + '</a>';
       }).join('、') + '</div>' +
-      '<div class="faq-updated">更新于 ' + data.updated + '</div>' +
+      '<div class="faq-updated">更新于 ' + escapeHtml(data.updated) + '</div>' +
       '</div>';
     document.body.appendChild(panel);
     panel.querySelector('.faq-close').addEventListener('click', function () { panel.remove(); });
