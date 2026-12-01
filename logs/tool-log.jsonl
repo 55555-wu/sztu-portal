@@ -1,0 +1,4 @@
+{"time":"2026-12-01T09:07:21.756+08:00","tool":"faq-tool","action":"ask","params":{"q":"体育馆怎么预约"},"result":"ok","summary":"命中：3 步骤 1 依据"}
+{"time":"2026-12-01T09:07:21.845+08:00","tool":"faq-tool","action":"read","params":".env","result":"REJECTED","reason":"动作「read」不在 docs/tools.md 白名单内（仅 ask/pending），工具不读写任意文件、不访问项目外路径"}
+{"time":"2026-12-01T09:07:21.934+08:00","tool":"faq-tool","action":"read","params":{"path":"secret.txt","note":"项目外路径已隐去"},"result":"REJECTED","reason":"动作「read」不在 docs/tools.md 白名单内（仅 ask/pending），工具不读写任意文件、不访问项目外路径"}
+{"time":"2026-12-01T09:07:22.032+08:00","tool":"faq-tool","action":"ask","params":{"q":"怎么考驾照"},"result":"ok","summary":"未收录 NOT_FOUND，已按约定记录待补充"}
