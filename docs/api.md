@@ -1,4 +1,4 @@
-# 接口约定：办事说明查询（实验 3）
+# 接口约定：办事说明查询（实验 3；第 8 次结课补充本机访问约束）
 
 > 本约定在实现开始前定稿并单独提交（commit：约定先行）。实现时不得改动本文件；
 > 若实现中发现约定不合理，须先改约定、重新提交，再改代码。
@@ -8,6 +8,18 @@
 第 2 次报告 8.3 节承诺的只读接口，本次落地。只覆盖主路径上的**一步**：
 用户在搜索框输入一句办事问题（如「体育馆怎么预约」）回车，返回办事步骤与依据网址。
 其余功能（站点搜索、收藏、主题）仍是纯前端本地逻辑，不新增接口。
+
+## 访问约束（第 8 次结课新增，对所有接口与静态页生效）
+
+- **Host 白名单**：仅接受 `127.0.0.1:8080` 与 `localhost:8080`。其他 Host 一律 HTTP 403，
+  接口返回 `{"found":false,"code":"FORBIDDEN_HOST","message":"仅允许通过本机地址访问"}`，
+  用于防 DNS 重绑定（外部域名解析到 127.0.0.1 后借浏览器读本机服务）。
+- **静态托管白名单**：仅 `/`（映射 `/index.html`）、`/index.html`、`/assets/css/*.css`、
+  `/assets/js/*.js`、`/assets/img/*.(svg|png|jpg|jpeg|ico|webp)` 可被静态读取；
+  `/server.js`、`/docs/`、`/.git`、`/assets/data/*.json`、日志等一律 403，不暴露源码与数据。
+- **畸形 URL**：百分号编码非法时返回 HTTP 400 `Bad Request`，不得导致服务崩溃。
+- **安全响应头**（所有响应）：`Content-Security-Policy`（默认 `'self'`，禁止外部脚本与图片）、
+  `X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`。
 
 ## 数据存放
 
@@ -56,13 +68,23 @@
 ## 接口 2：新增说明条目（维护用，仅本机）
 
 - 调用方式：`POST /api/faq`，Content-Type: application/json，body 为上表字段（不含 updated）。
+- **Content-Type 必须为 `application/json`**（可带 `; charset=utf-8`）；否则 HTTP 415
+  `{"ok":false,"code":"UNSUPPORTED_MEDIA_TYPE","message":"Content-Type 必须为 application/json"}`。
+- **Origin 若存在必须为本机同源**（`http://127.0.0.1:8080` 或 `http://localhost:8080`）；
+  否则 HTTP 403 `{"ok":false,"code":"FORBIDDEN_ORIGIN","message":"拒绝跨站写入"}`，防跨站请求伪造写入。
+- **请求体上限 16KB**；超出返回 HTTP 413 `{"ok":false,"code":"PAYLOAD_TOO_LARGE","message":"请求体超过 16KB 上限"}`。
+- **请求体必须是 JSON 对象**（`null`、数组、字符串等返回 HTTP 400 `INVALID_FIELD`），
+  且只取 `q` / `category` / `steps` / `refs` 四个字段，多余字段忽略、不落盘。
 - 成功：HTTP 200，返回 `{"ok": true, "q": "..."}`，并写入 faq.json。
 - 失败：HTTP 400，`{"ok": false, "code": "DUPLICATE" | "INVALID_FIELD", "message": "..."}`。
   - `DUPLICATE`：q 与库内已有条目重复；
   - `INVALID_FIELD`：任一字段违反上表规则（缺字段、steps 超 5 条、refs 非网址等）。
+- 未实现的方法：HTTP 405 `{"ok":false,"code":"METHOD_NOT_ALLOWED","message":"不支持的请求方法"}`。
+- 服务内部异常：HTTP 500 `{"ok":false,"code":"INTERNAL_ERROR","message":"服务内部错误"}`，不返回堆栈。
 
 ## 页面行为约定
 
-- 查询命中：弹出说明面板，显示步骤列表与依据网址链接。
+- 查询命中：弹出说明面板，显示步骤列表与依据网址链接；引用链接只允许 http(s)，外链带 `rel="noopener noreferrer"`。
 - 未收录：toast 显示「暂无此说明，已记录待补充」，不得由前端编造步骤。
 - 服务未启动（如直接双击 index.html 打开）：toast 提示需先启动本机服务，不假装有答案。
+- 卡片图标完全本地生成（首字色块），不请求任何第三方图标接口，断网可用且不泄露访问站点。
