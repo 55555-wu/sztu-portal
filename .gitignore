@@ -14,6 +14,16 @@ dist/
 build/
 *.log
 
+# 虚拟环境与本地数据库（课程 .gitignore 清单）
+.venv/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite3
+
+# 运行时日志与审计输出（本地生成，不随仓库分发）
+logs/
+
 # 密钥与本地配置
 .env
 *.local

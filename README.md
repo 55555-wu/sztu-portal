@@ -78,5 +78,13 @@ sites: [{ name: '某某系统', url: 'https://...', cat: 'my', desc: '一句话�
 ## 说明
 
 - 全部为静态资源，无任何后端与追踪脚本；收藏 / 最近访问 / 主题偏好仅保存在本机浏览器。
-- 卡片图标优先尝试加载站点 favicon，加载失败时自动回退为「首字 + 分类色」图标，离线可用。
+- 卡片图标由页面本地生成（首字 + 分类色），不请求任何第三方图标接口；断网可用，也不会把访问过的站点泄露给第三方。
 - 页面所用 SZTU 标志为项目自制的矢量示意标志，非学校官方素材；若需替换为官方 Logo，直接覆盖 `assets/img/sztu-logo.svg` 即可。
+
+## 安全与测试（第 8 次结课加固）
+
+- 静态托管白名单：只开放 `/`、`/index.html` 与 `assets/` 下 css/js/img；`server.js`、`.git`、`docs/`、日志与数据文件一律 403。
+- 写接口只接受本机 Host 与同源 Origin、`Content-Type: application/json`、请求体 ≤16KB、JSON 对象且仅取约定字段；内部错误不返回堆栈。
+- 所有响应带 `Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`。
+- 回归测试（需先 `node server.js`）：`node scripts/check.js`（16 项冒烟）与 `node scripts/contract-test.js`（15 项契约），全部通过退出码 0。
+- 仓库脱敏：`.gitignore` 已排除 `.env`、`*.log`、`*.bak`、`logs/`、`.venv/`、`__pycache__/`、`*.sqlite`；审计日志只在本地生成，不随仓库分发。
