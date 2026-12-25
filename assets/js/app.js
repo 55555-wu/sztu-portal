@@ -27,7 +27,10 @@
   };
 
   function readList(key) {
-    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (e) { return []; }
   }
   function writeList(key, arr) {
     try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) { /* 隐私模式忽略 */ }
@@ -35,7 +38,14 @@
   function keyOf(site) { return site.url; }
   function isFav(url) { return fav.indexOf(url) > -1; }
   function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
-  function letterOf(name) { return name.replace(/[^A-Za-z\u4e00-\u9fa5]/g, '').charAt(0) || '站'; }
+  function letterOf(name) { return String(name || '').replace(/[^A-Za-z\u4e00-\u9fa5]/g, '').charAt(0) || '站'; }
+  /* 链接协议白名单：仅放行 http(s)，外链一律 noopener noreferrer */
+  function safeHref(url) { return /^https?:\/\//i.test(String(url || '')) ? url : '#'; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   /* ---------- 初始化 ---------- */
   initTheme();
@@ -50,13 +60,15 @@
 
   /* ---------- 主题 ---------- */
   function initTheme() {
-    var t = localStorage.getItem(LS_THEME) || 'light';
+    var t = 'light';
+    try { t = localStorage.getItem(LS_THEME) === 'dark' ? 'dark' : 'light'; } catch (e) { /* 忽略 */ }
     applyTheme(t);
   }
   function applyTheme(t) {
+    t = t === 'dark' ? 'dark' : 'light';
     document.body.classList.toggle('dark', t === 'dark');
     el.themeIcon.textContent = t === 'dark' ? '☀️' : '🌙';
-    localStorage.setItem(LS_THEME, t);
+    try { localStorage.setItem(LS_THEME, t); } catch (e) { /* 隐私模式忽略 */ }
   }
 
   /* ---------- 侧栏 & 分类标签 ---------- */
@@ -65,9 +77,9 @@
       DATA.sites.length + '</span></a>' +
       DATA.categories.map(function (c) {
         var n = DATA.sites.filter(function (s) { return s.cat === c.id; }).length;
-        return '<a class="side-link" href="#cat-' + c.id + '" data-cat="' + c.id + '">' +
+        return '<a class="side-link" href="#cat-' + esc(c.id) + '" data-cat="' + esc(c.id) + '">' +
           '<span class="dot" style="width:8px;height:8px;border-radius:50%;background:' + catColor[c.id] + '"></span>' +
-          c.name + '<span class="cnt">' + n + '</span></a>';
+          esc(c.name) + '<span class="cnt">' + n + '</span></a>';
       }).join('') +
       '<a class="side-link" href="#favWrap">⭐ 我的收藏<span class="cnt">0</span></a>';
   }
@@ -75,7 +87,7 @@
   function buildChips() {
     el.chips.innerHTML = '<button class="chip active" data-cat="all" role="tab">全部</button>' +
       DATA.categories.map(function (c) {
-        return '<button class="chip" data-cat="' + c.id + '" role="tab">' + c.name + '</button>';
+        return '<button class="chip" data-cat="' + esc(c.id) + '" role="tab">' + esc(c.name) + '</button>';
       }).join('');
   }
 
@@ -83,8 +95,8 @@
   function buildSections() {
     el.sections.innerHTML = DATA.categories.map(function (c) {
       var list = DATA.sites.filter(function (s) { return s.cat === c.id; });
-      return '<div class="block" id="cat-' + c.id + '" data-cat="' + c.id + '">' +
-        '<h2 class="block-title">' + c.name + '<span class="muted">' + c.desc + '</span></h2>' +
+      return '<div class="block" id="cat-' + esc(c.id) + '" data-cat="' + esc(c.id) + '">' +
+        '<h2 class="block-title">' + esc(c.name) + '<span class="muted">' + esc(c.desc) + '</span></h2>' +
         '<div class="grid">' + list.map(cardHTML).join('') + '</div></div>';
     }).join('');
   }
@@ -92,35 +104,21 @@
   function cardHTML(site) {
     var color = catColor[site.cat] || '#0a63c4';
     var host = hostOf(site.url);
+    var href = safeHref(site.url);
+    // 图标完全本地生成（首字色块）：不向任何第三方发请求，断网可用且不泄露访问了哪些站点
     var icon = '<div class="card-icon" style="background:linear-gradient(135deg,' + color + ',' + shade(color) + ')">' +
-      '<img src="https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host || site.url) +
-      '" alt="" onerror="this.style.display=\'none\';this.parentNode.setAttribute(\'data-letter\',\'' + letterOf(site.name) + '\')" />' +
-      '</div>';
+      '<span class="fallback" aria-hidden="true">' + esc(letterOf(site.name)) + '</span></div>';
     var tags = (site.campus ? '<span class="tag tag-campus">校内</span>' : '') +
       (site.verify ? '<span class="tag tag-verify">待核对</span>' : '');
-    return '<div class="card' + (isFav(site.url) ? ' fav' : '') + '" data-url="' + site.url + '" data-name="' +
-      site.name + '" data-cat="' + site.cat + '" data-search="' +
-      (site.name + ' ' + site.desc + ' ' + (site.tags || []).join(' ') + ' ' + host).toLowerCase() + '">' +
-      '<a class="card-link" style="display:contents" href="' + site.url + '" target="_blank" rel="noopener">' +
-      icon + '<div class="card-body"><h3 class="card-name">' + site.name + tags + '</h3>' +
-      '<p class="card-desc">' + site.desc + '</p></div></a>' +
-      '<button class="star' + (isFav(site.url) ? ' on' : '') + '" title="收藏" aria-label="收藏 ' + site.name + '">' +
+    var search = (site.name + ' ' + site.desc + ' ' + (site.tags || []).join(' ') + ' ' + host).toLowerCase();
+    return '<div class="card' + (isFav(site.url) ? ' fav' : '') + '" data-url="' + esc(site.url) + '" data-name="' +
+      esc(site.name) + '" data-cat="' + esc(site.cat) + '" data-search="' + esc(search) + '">' +
+      '<a class="card-link" style="display:contents" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' +
+      icon + '<div class="card-body"><h3 class="card-name">' + esc(site.name) + tags + '</h3>' +
+      '<p class="card-desc">' + esc(site.desc) + '</p></div></a>' +
+      '<button class="star' + (isFav(site.url) ? ' on' : '') + '" title="收藏" aria-label="收藏 ' + esc(site.name) + '">' +
       (isFav(site.url) ? '★' : '☆') + '</button></div>';
   }
-
-  /* 图标加载失败时用首字兜底 */
-  document.addEventListener('error', function (e) {
-    var t = e.target;
-    if (t.tagName === 'IMG' && t.parentNode && t.parentNode.classList.contains('card-icon')) {
-      var p = t.parentNode;
-      if (!p.querySelector('.fallback')) {
-        var span = document.createElement('span');
-        span.className = 'fallback';
-        span.textContent = p.getAttribute('data-letter') || '站';
-        p.appendChild(span);
-      }
-    }
-  }, true);
 
   function shade(hex) {
     var n = parseInt(hex.slice(1), 16);
@@ -214,15 +212,13 @@
   }
 
   /* HTML 转义：说明库条目内容一律按纯文本渲染，防止标记被当 HTML 执行 */
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  }
+  function escapeHtml(s) { return esc(s); }
 
   function showFaqPanel(data) {
     var old = document.getElementById('faqPanel');
     if (old) old.remove();
+    var steps = Array.isArray(data.steps) ? data.steps : [];
+    var refs = Array.isArray(data.refs) ? data.refs : [];
     var panel = document.createElement('div');
     panel.id = 'faqPanel';
     panel.innerHTML =
@@ -230,9 +226,11 @@
       '<div class="faq-box" role="dialog" aria-label="办事说明">' +
       '<button class="faq-close" aria-label="关闭">✕</button>' +
       '<h3 class="faq-title">📋 ' + escapeHtml(data.q) + '</h3>' +
-      '<ol class="faq-steps">' + data.steps.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' +
-      '<div class="faq-refs">依据：' + data.refs.map(function (u) {
-        return '<a href="' + escapeHtml(u) + '" target="_blank" rel="noopener">' + escapeHtml(u) + '</a>';
+      '<ol class="faq-steps">' + steps.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' +
+      '<div class="faq-refs">依据：' + refs.map(function (u) {
+        var href = safeHref(u);
+        return href === '#' ? escapeHtml(u)
+          : '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(u) + '</a>';
       }).join('、') + '</div>' +
       '<div class="faq-updated">更新于 ' + escapeHtml(data.updated) + '</div>' +
       '</div>';
@@ -285,6 +283,10 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var panelNow = document.getElementById('faqPanel');
+        if (panelNow) { panelNow.remove(); return; }
+      }
       if (e.key === '/' && document.activeElement !== el.search) {
         e.preventDefault(); el.search.focus();
       } else if (e.key === 'Escape' && document.activeElement === el.search) {
