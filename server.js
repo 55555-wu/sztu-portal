@@ -1,11 +1,13 @@
 /**
- * SZTU 快捷导航 · 本机服务（实验 3）
+ * SZTU 快捷导航 · 本机服务（实验 3；第 8 次结课安全加固）
  * ------------------------------------------------------------------
  * 零依赖，Node 自带模块实现两件事：
- *   1. 静态托管导航页（原来双击 index.html 的内容）
+ *   1. 静态托管导航页（白名单：仅页面与 assets 下 css/js/img）
  *   2. 办事说明接口：GET /api/faq?q=  查询；POST /api/faq 新增（带字段校验）
  * 数据存放：assets/data/faq.json（随 git 仓库走，重启不丢）。
  * 启动：node server.js   （仅监听本机 127.0.0.1，不对外公开）
+ * 安全约束见 docs/api.md「访问约束」：Host 白名单、静态白名单、写接口防护、
+ * 16KB 请求体上限、统一安全响应头；任何异常都不返回堆栈。
  * ------------------------------------------------------------------
  */
 'use strict';
@@ -15,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
+const ROOT_REAL = fs.realpathSync(ROOT);
 const FAQ_FILE = path.join(ROOT, 'assets', 'data', 'faq.json');
 const FAQ_BAK = FAQ_FILE + '.bak';
 const PENDING_FILE = path.join(ROOT, 'assets', 'data', 'faq-pending.json'); // 未收录问题清单
@@ -22,6 +25,29 @@ const PORT = 8080;
 const HOST = '127.0.0.1'; // 只监听本机，不对外公开
 
 const CATS = ['campus', 'study', 'exam', 'tool', 'job'];
+
+/* —— 安全约束（与 docs/api.md 一致）—— */
+const ALLOWED_HOSTS = new Set(['127.0.0.1:8080', 'localhost:8080']);
+const ALLOWED_ORIGINS = new Set(['http://127.0.0.1:8080', 'http://localhost:8080']);
+const MAX_BODY_BYTES = 16 * 1024;
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+};
+
+/* 静态托管白名单：只开放导航页与 css/js/img，源码、文档、数据、日志一律 403 */
+const STATIC_RULES = [
+  { re: /^\/index\.html$/, type: 'text/html' },
+  { re: /^\/assets\/css\/[A-Za-z0-9._-]+\.css$/, type: 'text/css' },
+  { re: /^\/assets\/js\/[A-Za-z0-9._-]+\.js$/, type: 'text/javascript' },
+  { re: /^\/assets\/img\/[A-Za-z0-9._-]+\.(svg|png|jpg|jpeg|ico|webp)$/, type: null }
+];
+const IMG_TYPES = {
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.webp': 'image/webp'
+};
 
 function readFaq() {
   const raw = fs.readFileSync(FAQ_FILE, 'utf8');
@@ -61,65 +87,138 @@ function writeFaq(items) {
   fs.writeFileSync(FAQ_FILE, JSON.stringify({ items }, null, 2), 'utf8');
 }
 
-function json(res, status, obj) {
+function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, Object.assign({}, SECURITY_HEADERS, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  }));
   res.end(body);
 }
 
-function serveStatic(res, urlPath) {
-  let file = urlPath === '/' ? '/index.html' : urlPath;
-  const full = path.normalize(path.join(ROOT, file));
-  if (!full.startsWith(ROOT)) { res.writeHead(403); return res.end('Forbidden'); }
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' };
-  fs.readFile(full, (err, buf) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404 Not Found'); }
-    res.writeHead(200, { 'Content-Type': (types[path.extname(full)] || 'application/octet-stream') + '; charset=utf-8' });
-    res.end(buf);
+function sendText(res, status, text) {
+  res.writeHead(status, Object.assign({}, SECURITY_HEADERS, {
+    'Content-Type': 'text/plain; charset=utf-8'
+  }));
+  res.end(text);
+}
+
+function serveStatic(req, res, rawPath) {
+  const p = rawPath === '/' ? '/index.html' : rawPath;
+  let decoded;
+  try { decoded = decodeURIComponent(p); } catch (e) { return sendText(res, 400, 'Bad Request'); }
+  if (decoded.includes('\0')) return sendText(res, 400, 'Bad Request');
+  const rule = STATIC_RULES.find(r => r.re.test(decoded));
+  if (!rule) return sendText(res, 403, 'Forbidden');
+  const full = path.resolve(ROOT, '.' + decoded);
+  let real;
+  try { real = fs.realpathSync(full); } catch (e) { return sendText(res, 404, 'Not Found'); }
+  const rel = path.relative(ROOT_REAL, real);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return sendText(res, 403, 'Forbidden');
+  const type = rule.type || IMG_TYPES[path.extname(real).toLowerCase()] || 'application/octet-stream';
+  fs.readFile(real, (err, buf) => {
+    if (err) return sendText(res, 404, 'Not Found');
+    res.writeHead(200, Object.assign({}, SECURITY_HEADERS, {
+      'Content-Type': type + '; charset=utf-8',
+      'Cache-Control': 'no-cache'
+    }));
+    res.end(req.method === 'HEAD' ? undefined : buf);
   });
 }
 
-const server = http.createServer((req, res) => {
-  const u = new URL(req.url, 'http://' + HOST);
+function handle(req, res) {
+  let u;
+  try { u = new URL(req.url, 'http://' + HOST + ':' + PORT); } catch (e) { return sendText(res, 400, 'Bad Request'); }
 
-  // 接口 1：查询办事说明（主路径）
-  if (req.method === 'GET' && u.pathname === '/api/faq') {
-    const q = u.searchParams.get('q');
-    if (!q || !q.trim()) return json(res, 400, { found: false, code: 'MISSING_PARAM', message: '缺少参数 q，请输入要问的问题' });
-    const hit = readFaq().find(x => x.q === q.trim());
-    if (!hit) {
-      // 未收录：按约定记录到待补充清单（只记问题原句与时间，不记任何个人信息）
-      try {
-        const pend = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
-        if (!pend.some(x => x.q === q.trim())) {
-          pend.push({ q: q.trim(), at: today() });
-          fs.writeFileSync(PENDING_FILE, JSON.stringify(pend, null, 2), 'utf8');
-        }
-      } catch (e) { /* 记录失败不影响主应答 */ }
-      return json(res, 200, { found: false, code: 'NOT_FOUND', message: '暂无此说明，已记录待补充' });
+  // Host 白名单：防 DNS 重绑定（外部域名解析到 127.0.0.1 后借浏览器读本机服务）
+  const host = String(req.headers.host || '').toLowerCase();
+  if (!ALLOWED_HOSTS.has(host)) {
+    if (u.pathname === '/api/faq')
+      return sendJson(res, 403, { found: false, ok: false, code: 'FORBIDDEN_HOST', message: '仅允许通过本机地址访问' });
+    return sendText(res, 403, 'Forbidden');
+  }
+
+  if (u.pathname === '/api/faq') {
+    // 接口 1：查询办事说明（主路径）
+    if (req.method === 'GET') {
+      const q = u.searchParams.get('q');
+      if (!q || !q.trim()) return sendJson(res, 400, { found: false, code: 'MISSING_PARAM', message: '缺少参数 q，请输入要问的问题' });
+      let items;
+      try { items = readFaq(); }
+      catch (e) { return sendJson(res, 500, { found: false, code: 'INTERNAL_ERROR', message: '服务内部错误' }); }
+      const hit = items.find(x => x.q === q.trim());
+      if (!hit) {
+        // 未收录：按约定记录到待补充清单（只记问题原句与时间，不记任何个人信息）
+        try {
+          const pend = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
+          if (Array.isArray(pend) && !pend.some(x => x.q === q.trim())) {
+            pend.push({ q: q.trim(), at: today() });
+            fs.writeFileSync(PENDING_FILE, JSON.stringify(pend, null, 2), 'utf8');
+          }
+        } catch (e) { /* 记录失败不影响主应答 */ }
+        return sendJson(res, 200, { found: false, code: 'NOT_FOUND', message: '暂无此说明，已记录待补充' });
+      }
+      return sendJson(res, 200, { found: true, q: hit.q, category: hit.category, steps: hit.steps, refs: hit.refs, updated: hit.updated });
     }
-    return json(res, 200, { found: true, q: hit.q, category: hit.category, steps: hit.steps, refs: hit.refs, updated: hit.updated });
+
+    // 接口 2：新增说明条目（维护用，仅本机）
+    if (req.method === 'POST') {
+      const ctype = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (ctype !== 'application/json')
+        return sendJson(res, 415, { ok: false, code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type 必须为 application/json' });
+
+      const origin = req.headers.origin;
+      if (origin !== undefined && !ALLOWED_ORIGINS.has(String(origin).toLowerCase()))
+        return sendJson(res, 403, { ok: false, code: 'FORBIDDEN_ORIGIN', message: '拒绝跨站写入' });
+
+      let chunks = [], size = 0, tooLarge = false;
+      req.on('data', c => {
+        if (tooLarge) return;
+        size += c.length;
+        if (size > MAX_BODY_BYTES) {
+          tooLarge = true;
+          chunks = [];
+          sendJson(res, 413, { ok: false, code: 'PAYLOAD_TOO_LARGE', message: '请求体超过 16KB 上限' });
+          return;
+        }
+        chunks.push(c);
+      });
+      req.on('end', () => {
+        if (tooLarge) return;
+        try {
+          let item;
+          try { item = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+          catch (e) { return sendJson(res, 400, { ok: false, code: 'INVALID_FIELD', message: '请求体不是合法 JSON' }); }
+          if (!item || typeof item !== 'object' || Array.isArray(item))
+            return sendJson(res, 400, { ok: false, code: 'INVALID_FIELD', message: '请求体必须是 JSON 对象' });
+          // 只接收约定字段，忽略多余字段
+          const candidate = {
+            q: typeof item.q === 'string' ? item.q.trim() : '',
+            category: item.category, steps: item.steps, refs: item.refs
+          };
+          const items = readFaq();
+          const err = validate(candidate, items);
+          if (err) return sendJson(res, 400, { ok: false, code: err.code, message: err.message });
+          const record = { q: candidate.q, category: candidate.category, steps: candidate.steps, refs: candidate.refs, updated: today() };
+          items.push(record);
+          writeFaq(items);
+          return sendJson(res, 200, { ok: true, q: record.q });
+        } catch (e) {
+          return sendJson(res, 500, { ok: false, code: 'INTERNAL_ERROR', message: '服务内部错误' });
+        }
+      });
+      return;
+    }
+    return sendJson(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED', message: '不支持的请求方法' });
   }
 
-  // 接口 2：新增说明条目（维护用，仅本机）
-  if (req.method === 'POST' && u.pathname === '/api/faq') {
-    let body = '';
-    req.on('data', c => { body += c; });
-    req.on('end', () => {
-      let item;
-      try { item = JSON.parse(body); } catch (e) { return json(res, 400, { ok: false, code: 'INVALID_FIELD', message: '请求体不是合法 JSON' }); }
-      const items = readFaq();
-      const err = validate(item, items);
-      if (err) return json(res, 400, { ok: false, code: err.code, message: err.message });
-      item.updated = today();
-      items.push(item);
-      writeFaq(items);
-      return json(res, 200, { ok: true, q: item.q });
-    });
-    return;
-  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method Not Allowed');
+  return serveStatic(req, res, u.pathname);
+}
 
-  serveStatic(res, decodeURIComponent(u.pathname));
+const server = http.createServer((req, res) => {
+  try { handle(req, res); }
+  catch (e) { sendJson(res, 500, { ok: false, found: false, code: 'INTERNAL_ERROR', message: '服务内部错误' }); }
 });
 
 server.listen(PORT, HOST, () => {
