@@ -81,6 +81,26 @@ sites: [{ name: '某某系统', url: 'https://...', cat: 'my', desc: '一句话�
 - 卡片图标由页面本地生成（首字 + 分类色），不请求任何第三方图标接口；断网可用，也不会把访问过的站点泄露给第三方。
 - 页面所用 SZTU 标志为项目自制的矢量示意标志，非学校官方素材；若需替换为官方 Logo，直接覆盖 `assets/img/sztu-logo.svg` 即可。
 
+## 提交前质量门禁（实验 6）
+
+规则见 `AGENTS.md`（对人和助手同时生效）。一条命令跑完全部六组检查：
+
+```bash
+node scripts/gate.js
+```
+
+串联：格式 `git diff --check` → 全部 js 语法 → 密钥与敏感文件扫描 → 数据 JSON 合法性 → 冒烟 16 项 → 契约 15 项；
+任一失败以非 0 退出并打印原因，不修改门禁脚本、不删检查项即可通过。
+
+把门禁挂到提交前钩子（一次性安装，之后每次 commit 自动跑）：
+
+```bash
+# 在项目根目录执行
+git config core.hooksPath .githooks
+```
+
+钩子脚本在 `.githooks/pre-commit`，门禁失败会打印原因并阻止提交；临时绕过可用 `git commit --no-verify`（本组不用于常规提交）。
+
 ## 安全与测试（第 8 次结课加固）
 
 - 静态托管白名单：只开放 `/`、`/index.html` 与 `assets/` 下 css/js/img；`server.js`、`.git`、`docs/`、日志与数据文件一律 403。

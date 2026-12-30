@@ -1,0 +1,11 @@
+#!/bin/sh
+# 提交前质量门禁（实验 6）：调用仓库内 gate.js，任一检查失败即阻止提交。
+echo "[pre-commit] 运行质量门禁 node scripts/gate.js ..."
+node scripts/gate.js
+rc=$?
+if [ $rc -ne 0 ]; then
+  echo "[pre-commit] 提交被拦下：门禁未通过（exit=$rc），修复后重试。"
+  exit $rc
+fi
+echo "[pre-commit] 门禁通过，允许提交。"
+exit 0
