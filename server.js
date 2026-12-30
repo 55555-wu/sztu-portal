@@ -61,6 +61,12 @@ function today() {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 
+/* 问错对象类请求不记入待补充清单（约定见 docs/api.md 待补充清单记录规则） */
+const REJECT_PENDING = ['写作业', '答案', '改成绩', '代做'];
+function shouldRecordPending(q) {
+  return !REJECT_PENDING.some(k => q.includes(k));
+}
+
 /* 字段校验：违反约定返回错误说明，通过返回 null */
 function validate(item, items) {
   const q = typeof item.q === 'string' ? item.q.trim() : '';
@@ -151,7 +157,7 @@ function handle(req, res) {
         // 未收录：按约定记录到待补充清单（只记问题原句与时间，不记任何个人信息）
         try {
           const pend = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
-          if (Array.isArray(pend) && !pend.some(x => x.q === q.trim())) {
+          if (Array.isArray(pend) && shouldRecordPending(q.trim()) && !pend.some(x => x.q === q.trim())) {
             pend.push({ q: q.trim(), at: today() });
             fs.writeFileSync(PENDING_FILE, JSON.stringify(pend, null, 2), 'utf8');
           }
