@@ -108,3 +108,7 @@ git config core.hooksPath .githooks
 - 所有响应带 `Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`。
 - 回归测试（需先 `node server.js`）：`node scripts/check.js`（16 项冒烟）与 `node scripts/contract-test.js`（15 项契约），全部通过退出码 0。
 - 仓库脱敏：`.gitignore` 已排除 `.env`、`*.log`、`*.bak`、`logs/`、`.venv/`、`__pycache__/`、`*.sqlite`；审计日志只在本地生成，不随仓库分发。
+
+## 交付准备附注（分支演练）
+
+本机演示前须先 cd 到项目根目录再运行 node server.js，窗口保持打开。

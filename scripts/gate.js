@@ -87,7 +87,7 @@ async function main() {
   // ⑤⑥ 需要本机服务：已有则用，否则自启并在退出时关闭
   let owned = false, child = null;
   if (await isUp()) {
-    console.log('  NOTE 检测到 8080 已有服务进程；若刚改过 server.js，请重启服务后重测，避免用旧进程结果作证据');
+    console.log('  NOTE 检测到 8080 已有服务进程；若刚改过 server.js，请先重启服务再验证，避免测到旧进程');
   }
   if (!(await isUp())) {
     child = cp.spawn(NODE, [path.join(ROOT, 'server.js')], { cwd: ROOT, stdio: 'ignore' });
